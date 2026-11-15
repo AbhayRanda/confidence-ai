@@ -22,6 +22,7 @@ import React, {
 } from 'react';
 import { VRMAvatar } from '../components/ai-character/VRMAvatar';
 import { CharacterScene } from '../components/ai-character/CharacterScene';
+import { GLBAvatar } from '../components/ai-character/GLBAvatar';
 import { CHARACTER_STATES } from '../components/ai-character/CharacterAnimations';
 import { splitIntoSentences, CAMERA_PRESETS, STUDIO_LIGHTING_PRESETS } from '../components/ai-character/vrmPresenterEngine';
 import './IdealPerformanceDemo.css';
@@ -893,6 +894,16 @@ export function IdealPerformanceDemo({ analysisData, videoBlob, onClose }) {
                   <div className="ipd-duel-avatar-wrap">
                     {avatarMode === 'abstract' ? (
                       <CharacterScene state={avatarState} audioAmplitude={ttsAmplitude} preset={0} style={{ width: '100%', height: '100%' }} />
+                    ) : avatarMode === 'avatar2' ? (
+                      <GLBAvatar
+                        glbUrl="/cyber_model.glb"
+                        state={avatarState}
+                        isSpeaking={isSpeaking}
+                        isListening={false}
+                        ttsAmplitude={ttsAmplitude}
+                        isComingSoon={false}
+                        style={{ width: '100%', height: '100%' }}
+                      />
                     ) : (
                       <VRMAvatar
                         vrmUrl={vrmModelUrl}
@@ -955,13 +966,23 @@ export function IdealPerformanceDemo({ analysisData, videoBlob, onClose }) {
             <div className="ipd-spotlight" />
 
 
-            {/* 3D Avatar Stage (VRM Human or Abstract Robot) */}
+            {/* 3D Avatar Stage (VRM Human, Abstract Robot, or GLB 3D Model) */}
             <div className="ipd-canvas-wrapper">
               {avatarMode === 'abstract' ? (
                 <CharacterScene
                   state={avatarState}
                   audioAmplitude={ttsAmplitude}
                   preset={0}
+                  style={{ width: '100%', height: '100%' }}
+                />
+              ) : avatarMode === 'avatar2' ? (
+                <GLBAvatar
+                  glbUrl="/cyber_model.glb"
+                  state={avatarState}
+                  isSpeaking={isSpeaking}
+                  isListening={false}
+                  ttsAmplitude={ttsAmplitude}
+                  isComingSoon={false}
                   style={{ width: '100%', height: '100%' }}
                 />
               ) : (
@@ -980,7 +1001,6 @@ export function IdealPerformanceDemo({ analysisData, videoBlob, onClose }) {
                     console.warn('[IdealDemo] VRM load error, falling back:', err);
                     if (vrmModelUrl === DEFAULT_VRM_URL) {
                       setVrmModelUrl('/avatar1.vrm');
-                      setAvatarMode('avatar2');
                     }
                   }}
                   style={{ width: '100%', height: '100%' }}
@@ -1010,22 +1030,21 @@ export function IdealPerformanceDemo({ analysisData, videoBlob, onClose }) {
                       setAvatarMode('avatar1');
                       setVrmModelUrl('/avatar.vrm');
                     }}
-                    title="Avatar 1 (VRM Humanoid)"
+                    title="Avatar 1 (VRM Anime)"
                   >
                     <span>🧑</span>
-                    <span>Avatar 1</span>
+                    <span>VRM Anime</span>
                   </button>
                   <button
                     type="button"
                     className={`ipd-avatar-pill-btn ${avatarMode === 'avatar2' ? 'active' : ''}`}
                     onClick={() => {
                       setAvatarMode('avatar2');
-                      setVrmModelUrl('/avatar1.vrm');
                     }}
-                    title="Avatar 2 (VRM Humanoid)"
+                    title="3D Model (Tripo GLB)"
                   >
-                    <span>👩</span>
-                    <span>Avatar 2</span>
+                    <span>🦸</span>
+                    <span>3D Model</span>
                   </button>
                 </div>
               </div>

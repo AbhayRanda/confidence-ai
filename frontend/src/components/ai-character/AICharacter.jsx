@@ -47,17 +47,16 @@ const VRMAvatar = React.lazy(() =>
   import('./VRMAvatar').then((m) => ({ default: m.VRMAvatar || m.default }))
 );
 
-// Lazy-load the realistic RPM (Ready Player Me) humanoid avatar — new default
-const RPMAvatar = React.lazy(() =>
-  import('./RPMAvatar').then((m) => ({ default: m.RPMAvatar || m.default }))
+// Lazy-load the GLB 3D avatar (Tripo model in 3rd position where Asuna was)
+const GLBAvatar = React.lazy(() =>
+  import('./GLBAvatar').then((m) => ({ default: m.GLBAvatar || m.default }))
 );
 
 // Path to the VRM model file served from /public
 const VRM_URL = '/avatar.vrm';
 
-// Ready Player Me professional female coach — loaded live from CDN
-// Swap this URL to any RPM avatar: https://models.readyplayer.me/<ID>.glb
-const RPM_URL = 'https://models.readyplayer.me/638df693d72bffc6fa17943c.glb?morphTargets=ARKit,Oculus%20Visemes&textureSizeLimit=1024';
+// Local GLB 3D model
+const GLB_URL = '/cyber_model.glb';
 
 // ── WebGL detection ───────────────────────────────────────────
 function isWebGLAvailable() {
@@ -267,10 +266,9 @@ export function AICharacter({
   });
 
   // Avatar mode: 0 = abstract, 1 = VRM (local, works offline), 2 = RPM (realistic CDN, needs internet)
-  // Default is 1 = VRM because it works without internet. Switch to 2 for realistic human coach
-  // when you have an active internet connection.
+  // Avatar mode: 0 = 3D Robot, 1 = VRM Anime, 2 = 3D Model (where Asuna was before)
   const [avatarMode, setAvatarMode] = useState(() => {
-    try { return parseInt(localStorage.getItem('aic_avatar_mode') || '1', 10); } catch { return 1; }
+    try { return parseInt(localStorage.getItem('aic_avatar_mode') || '0', 10); } catch { return 0; }
   });
 
   const cycleAvatarMode = useCallback(() => {
@@ -283,7 +281,7 @@ export function AICharacter({
 
   // Derived booleans from avatarMode
   const useVRM = avatarMode === 1;  // VRM anime avatar
-  const useRPM = avatarMode === 2;  // Realistic RPM humanoid (default)
+  const useGLB = avatarMode === 2;  // 3D Model (.glb in 3rd position where Asuna was)
 
   const handlePresetChange = useCallback((id) => {
     setPreset(id);
@@ -419,21 +417,19 @@ export function AICharacter({
                 paused={paused}
                 style={{ opacity: loadStatus === 'ready' ? 1 : 0, transition: 'opacity 0.6s ease', width: '100%', height: '100%' }}
               />
-            ) : useRPM ? (
-              // Realistic Ready Player Me humanoid coach — default avatar
-              // Note: requires internet to fetch model from RPM CDN.
-              // On network failure, auto-falls back to VRM anime avatar.
-              <RPMAvatar
-                glbUrl={RPM_URL}
+            ) : useGLB ? (
+              // 3D Model loaded from local .glb file (3rd position where Asuna was)
+              <GLBAvatar
+                glbUrl={GLB_URL}
                 state={effectiveState}
                 isSpeaking={speech?.isSpeaking || false}
                 isListening={speech?.isListening || false}
                 ttsAmplitude={audioAmplitude}
                 onSwitchAvatar={cycleAvatarMode}
                 onReady={handleReady}
-                paused={paused}
+                isComingSoon={false}
                 onError={() => {
-                  // Auto-fallback to VRM if RPM CDN is unreachable
+                  // Fallback to VRM on load failure
                   setAvatarMode(1);
                   try { localStorage.setItem('aic_avatar_mode', '1'); } catch {}
                 }}
@@ -452,11 +448,11 @@ export function AICharacter({
           </ErrorBoundaryWrapper>
         </Suspense>
 
-        {/* Avatar mode toggle button — cycles: Abstract → VRM Anime → Realistic Coach */}
+        {/* Avatar mode toggle button — cycles: 3D Robot → VRM Anime → 3D Model */}
         <button
           id="aic-avatar-toggle"
           onClick={(e) => { e.stopPropagation(); cycleAvatarMode(); }}
-          title={`Switch avatar (current: ${avatarMode === 0 ? 'Abstract' : avatarMode === 1 ? 'VRM Anime' : 'Realistic Human'})`}
+          title={`Switch avatar (current: ${avatarMode === 0 ? '3D Robot' : avatarMode === 1 ? 'VRM Anime' : '3D Model'})`}
           aria-label="Cycle avatar mode"
           style={{
             position: 'absolute', bottom: 10, right: 10,
@@ -476,7 +472,7 @@ export function AICharacter({
             pointerEvents: 'all',
           }}
         >
-          {avatarMode === 0 ? '🤖 Abstract' : avatarMode === 1 ? '🧑 VRM Anime' : '🧑‍💼 Realistic Coach'}
+          {avatarMode === 0 ? '🤖 3D Robot' : avatarMode === 1 ? '🧑 VRM Anime' : '🦸 3D Model'}
         </button>
       </div>{/* /aic-canvas-wrap */}
 
@@ -514,7 +510,7 @@ export function AICharacter({
               whiteSpace: 'nowrap',
             }}
           >
-            {mode === 0 ? '🤖 Abstract' : mode === 1 ? '🧑 VRM Anime' : '🧑‍💼 Realistic Coach'}
+            {mode === 0 ? '🤖 3D Robot' : mode === 1 ? '🧑 VRM Anime' : '🦸 3D Model'}
           </button>
         ))}
       </div>

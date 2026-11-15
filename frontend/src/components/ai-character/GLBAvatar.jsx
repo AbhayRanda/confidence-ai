@@ -32,7 +32,7 @@ import * as SkeletonUtils from 'three/examples/jsm/utils/SkeletonUtils';
 import { CHARACTER_STATES } from './CharacterAnimations';
 import './GLBAvatar.css';
 
-const DEFAULT_GLB_URL = '/asuna.glb';
+const DEFAULT_GLB_URL = '/cyber_model.glb';
 
 // Pre-warm the cache for snappy loading
 try {
@@ -45,23 +45,23 @@ try {
 const CAMERA_PRESETS = {
   bust: {
     label: '👤 Bust',
-    camYMult: 0.88,
-    lookYMult: 0.82,
-    distMult: 0.95,
-    fov: 28,
+    camYMult: 0.65,
+    lookYMult: 0.55,
+    distMult: 1.15,
+    fov: 30,
   },
   full: {
     label: '🧍 Full',
-    camYMult: 0.55,
-    lookYMult: 0.50,
-    distMult: 1.75,
+    camYMult: 0.52,
+    lookYMult: 0.48,
+    distMult: 1.65,
     fov: 34,
   },
   closeup: {
     label: '🔍 Portrait',
-    camYMult: 0.90,
-    lookYMult: 0.88,
-    distMult: 0.60,
+    camYMult: 0.72,
+    lookYMult: 0.65,
+    distMult: 0.80,
     fov: 24,
   },
 };
@@ -174,7 +174,7 @@ function CharacterModel({
     return {
       modelOffset,
       height: size.y,
-      cameraTarget: new THREE.Vector3(0, size.y * 0.82, 0),
+      cameraTarget: new THREE.Vector3(0, size.y * 0.55, 0),
     };
   }, [clone]);
 
@@ -242,15 +242,24 @@ function CharacterModel({
     // 1. Advance skeleton animation
     mixer.update(dt);
 
-    // 2. Mouse tracking on head/neck
+    // 2. Mouse tracking on head/neck or whole model
     if (headBone) {
       const targetLookX = THREE.MathUtils.clamp(-pointer.y * 0.22, -0.3, 0.3);
       const targetLookY = THREE.MathUtils.clamp(pointer.x * 0.28, -0.4, 0.4);
       headBone.rotation.x = THREE.MathUtils.lerp(headBone.rotation.x, targetLookX, dt * 4);
       headBone.rotation.y = THREE.MathUtils.lerp(headBone.rotation.y, targetLookY, dt * 4);
+    } else if (groupRef.current) {
+      groupRef.current.rotation.y = THREE.MathUtils.lerp(groupRef.current.rotation.y, pointer.x * 0.22, dt * 3.5);
+      groupRef.current.rotation.x = THREE.MathUtils.lerp(groupRef.current.rotation.x, -pointer.y * 0.12, dt * 3.5);
     }
     if (neckBone) {
       neckBone.rotation.y = THREE.MathUtils.lerp(neckBone.rotation.y, pointer.x * 0.1, dt * 3);
+    }
+
+    // Gentle breathing float
+    if (groupRef.current) {
+      const t = clock.getElapsedTime();
+      groupRef.current.position.y = framing.modelOffset.y + Math.sin(t * 1.5) * 0.005;
     }
 
     // 3. Lip-Sync & Jaw Morphs (Targets 8 and 9)
@@ -323,7 +332,7 @@ export function GLBAvatar({
   isListening = false,
   ttsAmplitude = 0,
   currentSpeechText = '',
-  isComingSoon = true,
+  isComingSoon = false,
   onSwitchAvatar,
   onReady,
   onError,
@@ -375,12 +384,12 @@ export function GLBAvatar({
       {/* Ambient background glow */}
       <div className="glb-avatar-ambient" />
 
-      {/* Top Director Bar (only when unlocked) */}
+      {/* Top Director Bar */}
       {!isComingSoon && (
         <div className="glb-director-bar">
           <div className="glb-badge-tag">
             <span className="glb-live-dot" />
-            <span>Asuna 3D</span>
+            <span>3D Model · Cyber Coach</span>
             {isSpeaking && (
               <span className="glb-speech-wave" title="Speaking">
                 <span className="glb-wave-bar" />
@@ -482,17 +491,17 @@ export function GLBAvatar({
           </ModelErrorBoundary>
         </Suspense>
 
-        {/* Smooth OrbitControls (disabled when coming soon) */}
+        {/* Smooth OrbitControls */}
         <OrbitControls
           enabled={!isComingSoon}
-          enableZoom={false}
+          enableZoom={true}
           enablePan={false}
-          minPolarAngle={Math.PI / 3.2}
-          maxPolarAngle={Math.PI / 1.8}
+          minPolarAngle={Math.PI / 4}
+          maxPolarAngle={Math.PI / 1.7}
           target={
             framingData
               ? [framingData.cameraTarget.x, framingData.cameraTarget.y, framingData.cameraTarget.z]
-              : [0, 1.3, 0]
+              : [0, 0.45, 0]
           }
           autoRotate={false}
         />

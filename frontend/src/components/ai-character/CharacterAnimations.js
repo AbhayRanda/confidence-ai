@@ -7,15 +7,21 @@
  */
 
 export const CHARACTER_STATES = {
-  IDLE:        'idle',
-  LISTENING:   'listening',
-  THINKING:    'thinking',
-  ANALYZING:   'analyzing',   // NEW — during video upload/processing
-  TALKING:     'talking',
-  HAPPY:       'happy',
-  GREETING:    'greeting',
-  GESTURE:     'gesture',
-  ENCOURAGING: 'encouraging',
+  IDLE:            'idle',
+  LISTENING:       'listening',
+  THINKING:        'thinking',
+  ANALYZING:       'analyzing',
+  TALKING:         'talking',
+  HAPPY:           'happy',
+  GREETING:        'greeting',
+  GESTURE:         'gesture',
+  ENCOURAGING:     'encouraging',
+  // ── Presentation Skill States ──────────────────────────────
+  PRESENTING:      'presenting',    // Active mid-speech presentation posture
+  OPEN_GESTURE:    'open_gesture',  // Open palm "here's the idea" gesture
+  POINT_GESTURE:   'point_gesture', // Directive index-finger point to audience
+  PAUSE_BREATH:    'pause_breath',  // Confident deliberate speaker pause
+  POWER_CLOSE:     'power_close',   // Strong closing statement energy
 };
 
 /**
@@ -303,6 +309,99 @@ export const CHARACTER_PRESETS = [
     },
   },
 ];
+
+  // ── Presentation Skill States ─────────────────────────────────
+  [CHARACTER_STATES.PRESENTING]: {
+    breathSpeed:    1.5,
+    breathAmp:      0.020,
+    headBobSpeed:   1.1,
+    headBobAmp:     0.020,
+    headSwaySpeed:  0.9,
+    headSwayAmp:    0.018,
+    bodySwaySpeed:  0.85,
+    bodySwayAmp:    0.012,
+    armIdleAmp:     0.030,
+    blinkInterval:  [2000, 3800],
+    mouthOpen:      0.55,
+    torsoLean:      -0.025,  // slight chest-forward confident lean
+    eyebrowRaise:   0.014,
+    eyebrowFurrow:  0,
+    label:          'Presenting',
+    description:    'Confident mid-speech posture with open chest and active gestures',
+  },
+  [CHARACTER_STATES.OPEN_GESTURE]: {
+    breathSpeed:    1.3,
+    breathAmp:      0.016,
+    headBobSpeed:   0.8,
+    headBobAmp:     0.014,
+    headSwaySpeed:  0.6,
+    headSwayAmp:    0.012,
+    bodySwaySpeed:  0.6,
+    bodySwayAmp:    0.008,
+    armIdleAmp:     0.055,   // wide arms open — "here's the concept"
+    blinkInterval:  [2200, 4200],
+    mouthOpen:      0.4,
+    torsoLean:      -0.03,
+    eyebrowRaise:   0.018,
+    eyebrowFurrow:  0,
+    label:          'Open Gesture',
+    description:    'Open-palm expansive gesture — inviting audience into the idea',
+  },
+  [CHARACTER_STATES.POINT_GESTURE]: {
+    breathSpeed:    1.2,
+    breathAmp:      0.014,
+    headBobSpeed:   0.7,
+    headBobAmp:     0.012,
+    headSwaySpeed:  0.5,
+    headSwayAmp:    0.008,
+    bodySwaySpeed:  0.4,
+    bodySwayAmp:    0.005,
+    armIdleAmp:     0.020,
+    blinkInterval:  [2500, 4500],
+    mouthOpen:      0.35,
+    torsoLean:      0.01,
+    eyebrowRaise:   0.010,
+    eyebrowFurrow:  0.008,  // slight furrow for emphasis
+    label:          'Point Gesture',
+    description:    'Directive index-finger point — reinforcing key facts',
+  },
+  [CHARACTER_STATES.PAUSE_BREATH]: {
+    breathSpeed:    0.65,
+    breathAmp:      0.025,   // deep visible breath — deliberate pause
+    headBobSpeed:   0.3,
+    headBobAmp:     0.006,
+    headSwaySpeed:  0.25,
+    headSwayAmp:    0.008,
+    bodySwaySpeed:  0.2,
+    bodySwayAmp:    0.003,
+    armIdleAmp:     0.004,   // arms still — commanding silence
+    blinkInterval:  [3500, 6000],
+    mouthOpen:      0,
+    torsoLean:      -0.015,
+    eyebrowRaise:   0.005,
+    eyebrowFurrow:  0,
+    label:          'Pause',
+    description:    'Strategic speaker pause — calm, commanding audience silence',
+  },
+  [CHARACTER_STATES.POWER_CLOSE]: {
+    breathSpeed:    1.8,
+    breathAmp:      0.028,
+    headBobSpeed:   1.5,
+    headBobAmp:     0.028,
+    headSwaySpeed:  1.1,
+    headSwayAmp:    0.022,
+    bodySwaySpeed:  1.2,
+    bodySwayAmp:    0.016,
+    armIdleAmp:     0.045,
+    blinkInterval:  [1500, 2800],
+    mouthOpen:      0.6,
+    torsoLean:      -0.035,  // assertive forward stance
+    eyebrowRaise:   0.025,
+    eyebrowFurrow:  0,
+    label:          'Power Close',
+    description:    'High-energy closing — strong conviction and momentum',
+  },
+};
 
 // ── Easing helpers ──────────────────────────────────────────────
 

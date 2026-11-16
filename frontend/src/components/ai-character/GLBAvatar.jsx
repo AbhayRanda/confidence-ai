@@ -66,19 +66,32 @@ const CAMERA_PRESETS = {
   },
 };
 
+// ── Presentation states that map to the xxxPresentation clip ─
+const PRESENTATION_STATES = new Set([
+  CHARACTER_STATES.PRESENTING,
+  CHARACTER_STATES.OPEN_GESTURE,
+  CHARACTER_STATES.POINT_GESTURE,
+  CHARACTER_STATES.POWER_CLOSE,
+  CHARACTER_STATES.GESTURE,
+  CHARACTER_STATES.ANALYZING,
+  CHARACTER_STATES.ENCOURAGING,
+  CHARACTER_STATES.HAPPY,
+  CHARACTER_STATES.GREETING,
+]);
+
 // ── State-to-Clip Heuristic Mapper ───────────────────────────
 function mapStateToClipName(state, isSpeaking) {
   if (isSpeaking || state === CHARACTER_STATES.TALKING) {
     return '009Conversation';
   }
+  if (PRESENTATION_STATES.has(state)) {
+    return 'xxxPresentation';
+  }
+  // Pause — keep idle clip but procedural layer handles the deliberate stillness
+  if (state === CHARACTER_STATES.PAUSE_BREATH) {
+    return '001Idle';
+  }
   switch (state) {
-    case CHARACTER_STATES.GESTURE:
-    case CHARACTER_STATES.ANALYZING:
-    case CHARACTER_STATES.ENCOURAGING:
-      return 'xxxPresentation';
-    case CHARACTER_STATES.HAPPY:
-    case CHARACTER_STATES.GREETING:
-      return 'xxxPresentation';
     case CHARACTER_STATES.LISTENING:
     case CHARACTER_STATES.THINKING:
     case CHARACTER_STATES.IDLE:
@@ -86,6 +99,15 @@ function mapStateToClipName(state, isSpeaking) {
       return '001Idle';
   }
 }
+
+// ── Procedural presentation gesture amplitudes per state ──────
+const PRESENTATION_AMP = {
+  [CHARACTER_STATES.PRESENTING]:   { armSwing: 0.30, torsoLean: -0.025, breathBoost: 1.4 },
+  [CHARACTER_STATES.OPEN_GESTURE]: { armSwing: 0.55, torsoLean: -0.030, breathBoost: 1.2 },
+  [CHARACTER_STATES.POINT_GESTURE]:{ armSwing: 0.20, torsoLean:  0.010, breathBoost: 1.1 },
+  [CHARACTER_STATES.PAUSE_BREATH]: { armSwing: 0.00, torsoLean: -0.015, breathBoost: 2.5 },
+  [CHARACTER_STATES.POWER_CLOSE]:  { armSwing: 0.45, torsoLean: -0.035, breathBoost: 1.8 },
+};
 
 // ── Model Error Boundary ─────────────────────────────────────
 class ModelErrorBoundary extends React.Component {
@@ -214,9 +236,19 @@ function CharacterModel({
     currentActionRef.current = nextAction;
   }, [state, isSpeaking, activeClipOverride, actionsMap]);
 
-  // Find head & neck bones for mouse-look tracking
-  const headBone = useMemo(() => clone.getObjectByName('Head_021'), [clone]);
-  const neckBone = useMemo(() => clone.getObjectByName('Neck_020'), [clone]);
+  // Find head, neck, spine, and arm bones
+  const headBone  = useMemo(() => clone.getObjectByName('Head_021'),    [clone]);
+  const neckBone  = useMemo(() => clone.getObjectByName('Neck_020'),    [clone]);
+  const spineBone = useMemo(() => clone.getObjectByName('Spine_002') ||
+                                  clone.getObjectByName('Spine1')   ||
+                                  clone.getObjectByName('spine'),        [clone]);
+  // Left & right shoulder / upper-arm bones (try common naming conventions)
+  const leftArmBone  = useMemo(() =>
+    clone.getObjectByName('LeftArm')   || clone.getObjectByName('Left_Arm')  ||
+    clone.getObjectByName('mixamorigLeftArm'),  [clone]);
+  const rightArmBone = useMemo(() =>
+    clone.getObjectByName('RightArm')  || clone.getObjectByName('Right_Arm') ||
+    clone.getObjectByName('mixamorigRightArm'), [clone]);
 
   // Find meshes with facial morph targets
   const morphMeshes = useMemo(() => {
@@ -235,9 +267,17 @@ function CharacterModel({
   const blinkValRef = useRef(0);
   const smileValRef = useRef(0);
 
+  // Presentation animation state refs
+  const presArmSwingRef  = useRef(0);
+  const presTorsoRef     = useRef(0);
+  const presBreathRef    = useRef(0);
+  // Ref to track open-gesture arm spread phase
+  const openGesturePhase = useRef(0);
+
   // Main per-frame animation loop
   useFrame(({ clock }, delta) => {
     const dt = Math.min(delta, 0.05);
+    const t  = clock.getElapsedTime();
 
     // 1. Advance skeleton animation
     mixer.update(dt);
@@ -256,13 +296,77 @@ function CharacterModel({
       neckBone.rotation.y = THREE.MathUtils.lerp(neckBone.rotation.y, pointer.x * 0.1, dt * 3);
     }
 
-    // Gentle breathing float
-    if (groupRef.current) {
-      const t = clock.getElapsedTime();
-      groupRef.current.position.y = framing.modelOffset.y + Math.sin(t * 1.5) * 0.005;
+    // ── 3. Presentation Procedural Layer ────────────────────────
+    const presConf = PRESENTATION_AMP[state];
+    if (presConf) {
+      const targetArmSwing  = presConf.armSwing;
+      const targetTorsoLean = presConf.torsoLean;
+      const breathBoost     = presConf.breathBoost;
+
+      // Smooth arm swing amplitude towards target
+      presArmSwingRef.current  = THREE.MathUtils.lerp(presArmSwingRef.current,  targetArmSwing,  dt * 2.5);
+      presTorsoRef.current     = THREE.MathUtils.lerp(presTorsoRef.current,     targetTorsoLean, dt * 2.0);
+      presBreathRef.current    = THREE.MathUtils.lerp(presBreathRef.current,     breathBoost,     dt * 1.5);
+
+      // Open Gesture: wide bilateral arm arcs (both arms spread outward)
+      if (state === CHARACTER_STATES.OPEN_GESTURE) {
+        openGesturePhase.current += dt * 0.9;
+        const spread = presArmSwingRef.current * Math.sin(openGesturePhase.current);
+        if (leftArmBone)  leftArmBone.rotation.z  = THREE.MathUtils.lerp(leftArmBone.rotation.z,   spread,   dt * 6);
+        if (rightArmBone) rightArmBone.rotation.z = THREE.MathUtils.lerp(rightArmBone.rotation.z, -spread,   dt * 6);
+      }
+      // Point Gesture: right arm drives forward on Z axis
+      else if (state === CHARACTER_STATES.POINT_GESTURE) {
+        const pointPulse = presArmSwingRef.current * Math.sin(t * 2.5) * 0.5;
+        if (rightArmBone) {
+          rightArmBone.rotation.z = THREE.MathUtils.lerp(rightArmBone.rotation.z, -0.15 + pointPulse, dt * 5);
+          rightArmBone.rotation.x = THREE.MathUtils.lerp(rightArmBone.rotation.x, -0.25, dt * 5);
+        }
+      }
+      // Power Close: emphatic bilateral downward pump
+      else if (state === CHARACTER_STATES.POWER_CLOSE) {
+        const pump = presArmSwingRef.current * Math.sin(t * 3.0);
+        if (leftArmBone)  leftArmBone.rotation.z  = THREE.MathUtils.lerp(leftArmBone.rotation.z,   0.3 + pump, dt * 7);
+        if (rightArmBone) rightArmBone.rotation.z = THREE.MathUtils.lerp(rightArmBone.rotation.z, -0.3 - pump, dt * 7);
+      }
+      // General Presenting: alternating arm swing (natural speech gesture)
+      else if (state === CHARACTER_STATES.PRESENTING) {
+        const swing = presArmSwingRef.current * Math.sin(t * 1.4);
+        if (leftArmBone)  leftArmBone.rotation.z  = THREE.MathUtils.lerp(leftArmBone.rotation.z,   swing,  dt * 4);
+        if (rightArmBone) rightArmBone.rotation.z = THREE.MathUtils.lerp(rightArmBone.rotation.z, -swing,  dt * 4);
+      }
+      // Pause Breath: arms settle to neutral, deep visible breath
+      else if (state === CHARACTER_STATES.PAUSE_BREATH) {
+        if (leftArmBone)  leftArmBone.rotation.z  = THREE.MathUtils.lerp(leftArmBone.rotation.z,  0, dt * 2);
+        if (rightArmBone) rightArmBone.rotation.z = THREE.MathUtils.lerp(rightArmBone.rotation.z, 0, dt * 2);
+      }
+
+      // Apply torso lean to spine bone
+      if (spineBone) {
+        spineBone.rotation.x = THREE.MathUtils.lerp(spineBone.rotation.x, presTorsoRef.current, dt * 2.5);
+      }
+
+      // Breath-driven vertical float — amplified for deliberate pauses
+      if (groupRef.current) {
+        const breathAmp = 0.005 * presBreathRef.current;
+        groupRef.current.position.y = framing.modelOffset.y + Math.sin(t * 1.5) * breathAmp;
+      }
+    } else {
+      // Non-presentation states: fade arm bones & torso back to neutral
+      presArmSwingRef.current = THREE.MathUtils.lerp(presArmSwingRef.current, 0, dt * 1.5);
+      presTorsoRef.current    = THREE.MathUtils.lerp(presTorsoRef.current,    0, dt * 1.5);
+      presBreathRef.current   = THREE.MathUtils.lerp(presBreathRef.current,   1, dt * 1.5);
+      if (leftArmBone)  leftArmBone.rotation.z  = THREE.MathUtils.lerp(leftArmBone.rotation.z,  0, dt * 2);
+      if (rightArmBone) rightArmBone.rotation.z = THREE.MathUtils.lerp(rightArmBone.rotation.z, 0, dt * 2);
+      if (spineBone)    spineBone.rotation.x    = THREE.MathUtils.lerp(spineBone.rotation.x,    0, dt * 2);
+
+      // Gentle breathing float (default)
+      if (groupRef.current) {
+        groupRef.current.position.y = framing.modelOffset.y + Math.sin(t * 1.5) * 0.005;
+      }
     }
 
-    // 3. Lip-Sync & Jaw Morphs (Targets 8 and 9)
+    // 4. Lip-Sync & Jaw Morphs (Targets 8 and 9)
     const speakingActive = isSpeaking || ttsAmplitude > 0.05;
     let targetJaw = 0;
     if (speakingActive) {
@@ -336,6 +440,8 @@ export function GLBAvatar({
   onSwitchAvatar,
   onReady,
   onError,
+  onStateChange,        // optional — parent can receive state changes
+  showPresControls = false, // show presentation skill state pills
   className = '',
   style = {},
 }) {
@@ -345,6 +451,9 @@ export function GLBAvatar({
   const [availableClips, setAvailableClips] = useState([]);
   const [activeClipOverride, setActiveClipOverride] = useState(null);
   const [cameraMode, setCameraMode] = useState('bust');
+  // Internal presentation state (overrides prop when user clicks a pill)
+  const [presStateOverride, setPresStateOverride] = useState(null);
+  const effectiveState = presStateOverride || state;
 
   const handleError = useCallback(
     (msg) => {
@@ -369,15 +478,24 @@ export function GLBAvatar({
   // Key clips to display in quick-access bar
   const highlightClips = useMemo(() => {
     const list = [
-      { id: '001Idle', label: '🧘 Idle' },
+      { id: '001Idle',         label: '🧘 Idle' },
       { id: '009Conversation', label: '💬 Chat' },
       { id: 'xxxPresentation', label: '🗣️ Present' },
-      { id: '002Walk', label: '🚶 Walk' },
-      { id: '003Run', label: '🏃 Run' },
-      { id: '004Jump', label: '🦘 Jump' },
+      { id: '002Walk',         label: '🚶 Walk' },
+      { id: '003Run',          label: '🏃 Run' },
+      { id: '004Jump',         label: '🦘 Jump' },
     ];
     return list.filter((item) => availableClips.includes(item.id));
   }, [availableClips]);
+
+  // Presentation state quick-trigger pills (drive `state` externally, or override via onStateChange)
+  const PRES_STATE_PILLS = [
+    { state: CHARACTER_STATES.PRESENTING,    label: '🎤 Present',   title: 'Active presentation posture' },
+    { state: CHARACTER_STATES.OPEN_GESTURE,  label: '🙌 Open',      title: 'Open-palm expansive gesture' },
+    { state: CHARACTER_STATES.POINT_GESTURE, label: '☝️ Point',    title: 'Directive pointing gesture' },
+    { state: CHARACTER_STATES.PAUSE_BREATH,  label: '⏸️ Pause',    title: 'Deliberate speaker pause' },
+    { state: CHARACTER_STATES.POWER_CLOSE,   label: '⚡ Close',     title: 'Power closing statement' },
+  ];
 
   return (
     <div className={`glb-avatar-root ${className}`} style={style}>
@@ -482,7 +600,7 @@ export function GLBAvatar({
           <ModelErrorBoundary onError={handleError}>
             <CharacterModel
               glbUrl={glbUrl}
-              state={state}
+              state={effectiveState}
               isSpeaking={isSpeaking}
               ttsAmplitude={ttsAmplitude}
               activeClipOverride={activeClipOverride}
@@ -525,6 +643,30 @@ export function GLBAvatar({
               onClick={() => setActiveClipOverride(clip.id)}
             >
               {clip.label}
+            </button>
+          ))}
+        </div>
+      )}
+
+      {/* Presentation Skills State Bar */}
+      {!isComingSoon && showPresControls && (
+        <div className="glb-pres-bar" onClick={(e) => e.stopPropagation()}>
+          <span className="glb-anim-label">🎙️ Presentation Skills:</span>
+          <button
+            className={`glb-anim-pill${presStateOverride === null ? ' glb-anim-pill--active' : ''}`}
+            onClick={() => { setPresStateOverride(null); onStateChange?.(null); }}
+            title="Follow conversation state automatically"
+          >
+            🔄 Auto
+          </button>
+          {PRES_STATE_PILLS.map((pill) => (
+            <button
+              key={pill.state}
+              className={`glb-anim-pill glb-pres-pill${presStateOverride === pill.state ? ' glb-anim-pill--active' : ''}`}
+              onClick={() => { setPresStateOverride(pill.state); onStateChange?.(pill.state); }}
+              title={pill.title}
+            >
+              {pill.label}
             </button>
           ))}
         </div>

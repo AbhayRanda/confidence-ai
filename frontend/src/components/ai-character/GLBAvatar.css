@@ -384,3 +384,45 @@
   transform: translateY(0);
 }
 
+/* ── Presentation Skills State Bar ──────────────────────────── */
+.glb-pres-bar {
+  position: absolute;
+  bottom: 56px; /* sits above the motion bar */
+  left: 0;
+  right: 0;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  background: linear-gradient(to right, rgba(124, 92, 252, 0.18), rgba(10, 8, 24, 0.75));
+  border-top: 1px solid rgba(124, 92, 252, 0.25);
+  overflow-x: auto;
+  scrollbar-width: none;
+  z-index: 10;
+  flex-wrap: nowrap;
+}
+
+.glb-pres-bar::-webkit-scrollbar {
+  display: none;
+}
+
+.glb-pres-pill {
+  flex-shrink: 0;
+  background: rgba(124, 92, 252, 0.10) !important;
+  border-color: rgba(124, 92, 252, 0.30) !important;
+  color: #c4b5fd !important;
+}
+
+.glb-pres-pill:hover {
+  background: rgba(124, 92, 252, 0.22) !important;
+  border-color: rgba(167, 139, 250, 0.55) !important;
+  color: #fff !important;
+}
+
+.glb-pres-pill.glb-anim-pill--active {
+  background: linear-gradient(135deg, rgba(124, 92, 252, 0.45), rgba(167, 139, 250, 0.3)) !important;
+  border-color: #a78bfa !important;
+  color: #fff !important;
+  box-shadow: 0 0 10px rgba(124, 92, 252, 0.4);
+}
+

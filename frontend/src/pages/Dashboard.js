@@ -8,7 +8,7 @@ import {
 } from "chart.js";
 import { Line, Radar } from "react-chartjs-2";
 import "./Dashboard.css";
-import { API_BASE_URL, apiJSON, apiFetch } from "../utils/api";
+import { getVideoUrl, apiJSON, apiFetch } from "../utils/api";
 import ConfirmModal from "../components/ConfirmModal";
 import { SkeletonStat } from "../components/Skeleton";
 
@@ -691,9 +691,7 @@ function Dashboard() {
               </thead>
               <tbody>
                 {dataPoints.map((d, i) => {
-                  const videoUrl = d.video_path
-                    ? (d.video_path.startsWith("http") ? d.video_path : `${API_BASE_URL}/uploads/${d.video_path.replace(/\.webm$/i, '.mp4')}#t=0.001`)
-                    : null;
+                  const videoUrl = getVideoUrl(d.video_path, true);
                   return (
                     <tr key={d.id} className="dash-tr">
                       <td className="dash-td"><span className="dash-row-num">#{dataPoints.length - i}</span></td>
@@ -774,9 +772,7 @@ function Dashboard() {
           {/* Mobile Cards View (< 769px) */}
           <div className="dash-mobile-cards">
             {dataPoints.map((d, i) => {
-              const videoUrl = d.video_path
-                ? (d.video_path.startsWith("http") ? d.video_path : `${API_BASE_URL}/uploads/${d.video_path.replace(/\.webm$/i, '.mp4')}#t=0.001`)
-                : null;
+              const videoUrl = getVideoUrl(d.video_path, true);
               return (
                 <div key={d.id} className="dash-m-card">
                   <div className="dash-m-card-header">

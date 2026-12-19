@@ -6,7 +6,7 @@ import {
 } from "chart.js";
 import { Bar } from "react-chartjs-2";
 import "./VideoAnalytics.css";
-import { API_BASE_URL, apiJSON } from "../utils/api";
+import { getVideoUrl, apiJSON } from "../utils/api";
 
 ChartJS.register(LineElement, PointElement, LinearScale, CategoryScale, Tooltip, Legend, BarElement);
 
@@ -88,11 +88,10 @@ function VideoAnalytics() {
     setError(null);
 
     // Support demo sessions for visitors & recruiters instantly
+    const token = localStorage.getItem("token");
     const demoKey = String(id).startsWith("demo-")
       ? id
-      : (DEMO_ANALYTICS[`demo-${id}`] ? `demo-${id}` : null);
-
-    const token = localStorage.getItem("token");
+      : (!token && DEMO_ANALYTICS[`demo-${id}`] ? `demo-${id}` : null);
 
     if (demoKey && DEMO_ANALYTICS[demoKey]) {
       const demoList = Object.values(DEMO_ANALYTICS);
@@ -320,13 +319,8 @@ function VideoAnalytics() {
       <div className="va-two-col">
         {/* Video Player or Evaluation Highlights Card */}
         {videoData.video_path ? (() => {
-          const isCloud = videoData.video_path.startsWith("http");
-          const playUrl = isCloud
-            ? videoData.video_path
-            : `${API_BASE_URL}/uploads/${videoData.video_path.replace(/\.webm$/i, '.mp4')}#t=0.001`;
-          const rawUrl = isCloud
-            ? videoData.video_path
-            : `${API_BASE_URL}/uploads/${videoData.video_path.replace(/\.webm$/i, '.mp4')}`;
+          const playUrl = getVideoUrl(videoData.video_path, true);
+          const rawUrl = getVideoUrl(videoData.video_path);
 
           return (
             <div className="va-card">

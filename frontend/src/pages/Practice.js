@@ -102,7 +102,6 @@ export default function Practice() {
   const [selectedPromptIndex, setSelectedPromptIndex] = useState(0);
   const [presIndex, setPresIndex] = useState(0);
   const [presStateOverride, setPresStateOverride] = useState(null);
-  const [avatarReady, setAvatarReady] = useState(false);
 
   // Auto-cycle through presentation states every 3 s when no override
   useEffect(() => {
@@ -164,7 +163,6 @@ export default function Practice() {
                   activeState === CHARACTER_STATES.POWER_CLOSE
                 }
                 showPresControls={false}
-                onReady={() => setAvatarReady(true)}
                 className="practice-avatar-glb"
               />
             </div>

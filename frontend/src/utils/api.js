@@ -22,14 +22,6 @@ export const API_BASE_URL = process.env.REACT_APP_API_URL || 'http://localhost:8
 
 export const WS_BASE_URL = process.env.REACT_APP_WS_URL || 'ws://localhost:8000';
 
-export function getVideoUrl(videoPath, seekToStart = false) {
-  if (!videoPath) return null;
-
-  const isCloud = videoPath.startsWith('http');
-  const url = isCloud ? videoPath : `${API_BASE_URL}/uploads/${videoPath}`;
-  return seekToStart && !isCloud ? `${url}#t=0.001` : url;
-}
-
 /**
  * Dispatch a custom event that App.js listens to in order to
  * redirect the user to /login when their session expires.
